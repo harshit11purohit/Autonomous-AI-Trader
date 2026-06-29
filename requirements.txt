@@ -1,0 +1,28 @@
+# Core AI/Agent Framework
+openai-agents>=0.0.19         # OpenAI Agents SDK (multi-agent framework)
+openai>=1.75.0                # OpenAI Python client
+
+# MCP (Model Context Protocol)
+mcp>=1.6.0                    # MCP client/server library
+fastmcp>=2.1.0                # FastMCP — simplified MCP server creation
+
+# Web UI
+streamlit>=1.45.0             # Dashboard UI
+plotly>=6.0.0                 # Interactive charts
+pandas>=2.2.0                 # Data manipulation for tables/charts
+
+# Financial Data
+polygon-api-client>=1.14.0    # Polygon.io market data API
+
+# HTTP & Utilities
+requests>=2.32.0              # HTTP client (for push notifications)
+python-dotenv>=1.0.0          # Load .env files
+pydantic>=2.10.0              # Data validation (used in portfolio models)
+
+# Alternative LLM Providers (optional — only needed if USE_MANY_MODELS=true)
+# These all use the OpenAI-compatible API format
+# anthropic>=0.52.0           # If routing through OpenRouter
+
+# Development / Testing
+pytest>=8.3.0                 # Test runner
+pytest-asyncio>=0.25.0        # Async test support
