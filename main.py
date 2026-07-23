@@ -54,8 +54,6 @@ TRADER_ROSTER = [
     {"name": "Cathie",  "lastname": "Crypto"},     # Innovation investor (Wood-inspired)
 ]
 
-# Model assignment — default: all use GPT-4o-mini (cost-effective)
-# Set USE_MANY_MODELS=true in .env to use different models per trader
 if USE_MANY_MODELS:
     MODEL_NAMES = [
         "gpt-4.1-mini",
@@ -64,7 +62,7 @@ if USE_MANY_MODELS:
         "grok-3-mini-beta",
     ]
 else:
-    MODEL_NAMES = ["gpt-4o-mini"] * len(TRADER_ROSTER)
+    MODEL_NAMES = ["google/gemma-3-27b-it:free"] * len(TRADER_ROSTER)
 
 
 def create_traders() -> List[Trader]:
