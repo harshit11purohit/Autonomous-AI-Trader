@@ -1,214 +1,193 @@
 # 🤖 Autonomous Trader
 
-> An AI-powered trading simulation built with Python, the OpenAI Agents SDK, and MCP (Model Context Protocol). Four AI trader agents — each with a unique investment persona — autonomously research markets, make decisions, and execute simulated trades.
+> A multi-agent AI trading simulation where 4 autonomous agents — each with a unique investment persona — independently research financial news, make decisions, and execute simulated stock trades.
 
-⚠️ **For educational purposes only. Not financial advice. Do not use for real trading.**
-
----
-
-## 📋 Table of Contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Technologies](#technologies)
-- [How It Works](#how-it-works)
-- [Setup](#setup)
-- [Usage](#usage)
-- [Project Structure](#project-structure)
-- [Interview Explanation](#interview-explanation)
+⚠️ **For educational and portfolio purposes only. Not real financial advice. No real money involved.**
 
 ---
 
-## Overview
+## 📌 What Is This Project?
 
-Autonomous Trader demonstrates how to build a **multi-agent AI system** where:
+Most trading bots follow hardcoded rules.  
+This project explores whether **LLM-powered agents** can:
 
-- Multiple AI agents run concurrently, each with a different persona and investment strategy
-- Agents use **MCP (Model Context Protocol)** to interact with external tools (accounts, market data, notifications)
-- A **sub-agent (Researcher)** is used as a tool by the main **Trader agent** — the "agent-as-tool" pattern
-- Agent activity is **traced and logged** in real time, visible in a Streamlit dashboard
+- Read and understand real-world financial news
+- Make context-aware decisions based on a strategy
+- Use tools (buy, sell, check price) **autonomously**
+- Get smarter over time using **persistent memory**
 
-The four traders are:
+4 AI traders run every 60 minutes, each managing a **simulated $10,000 portfolio** using real stock prices.
+
+---
+
+## 👥 The 4 Traders
 
 | Trader | Inspired By | Strategy |
 |--------|-------------|----------|
-| Warren | Warren Buffett | Value investing, long-term holds |
-| George | George Soros | Aggressive macro trading |
-| Ray | Ray Dalio | Systematic risk parity |
-| Cathie | Cathie Wood | Innovation + crypto ETFs |
+| 🟦 **Warren** | Warren Buffett | Value investing — buy undervalued quality stocks, hold long term |
+| 🟥 **George** | George Soros | Aggressive macro trading — bold contrarian bets |
+| 🟩 **Ray** | Ray Dalio | Systematic risk parity — diversified ETF-heavy portfolio |
+| 🟨 **Cathie** | Cathie Wood | Disruptive innovation — crypto ETFs and tech |
+
+Each trader starts with **$10,000 cash** and trades independently.
 
 ---
 
-## Features
-
-- ✅ **Multi-agent architecture** — Trader agent + Researcher sub-agent
-- ✅ **MCP integration** — Custom MCP servers for accounts, market data, notifications
-- ✅ **Persistent memory** — Each Researcher builds a knowledge graph across sessions
-- ✅ **Multi-model support** — Run different traders on GPT, DeepSeek, Gemini, or Grok
-- ✅ **Real-time dashboard** — Streamlit UI with live portfolio charts and activity logs
-- ✅ **Push notifications** — Agents send summaries to your phone via Pushover
-- ✅ **Agent tracing** — Full audit trail of every tool call and decision
-- ✅ **Market data** — Real prices via Polygon.io (free and paid tiers)
-- ✅ **Alternating modes** — Trade → Rebalance → Trade (agents evolve over time)
-
----
-
-## Architecture
+## 🏗️ Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     User Interface                          │
-│              Streamlit Dashboard (app.py)                   │
-│    Portfolio charts · Holdings · Logs · Transactions        │
-└──────────────────────────┬──────────────────────────────────┘
-                           │
-┌──────────────────────────▼──────────────────────────────────┐
-│                  Scheduler (main.py)                        │
-│    Runs all 4 traders concurrently every N minutes          │
-└──────────────────────────┬──────────────────────────────────┘
-                           │
-         ┌─────────────────┼──────────────────┐
-         ▼                 ▼                  ▼
-   ┌──────────┐     ┌──────────┐      ┌──────────┐
-   │ Warren   │     │  George  │      │  Cathie  │  ...
-   │ (Agent)  │     │ (Agent)  │      │ (Agent)  │
-   └────┬─────┘     └────┬─────┘      └────┬─────┘
-        │                │                 │
-        └────────────────┼─────────────────┘
-                         │
-         ┌───────────────┴────────────────┐
-         │                               │
-         ▼                               ▼
-┌─────────────────┐          ┌──────────────────────┐
-│  Researcher     │          │   Trader MCP Servers │
-│  Sub-Agent      │          │                      │
-│  (as a Tool)    │          │  accounts_server.py  │
-│                 │          │  → buy/sell/balance  │
-│  MCP Servers:   │          │                      │
-│  • mcp-fetch    │          │  market_server.py    │
-│  • brave-search │          │  → stock prices      │
-│  • memory       │          │                      │
-└─────────────────┘          │  notification_server │
-                             │  → push alerts       │
-                             └──────────────────────┘
-                                        │
-                             ┌──────────▼──────────┐
-                             │   Services Layer    │
-                             │  portfolio_service  │
-                             │  market_service     │
-                             │  database (SQLite)  │
-                             └─────────────────────┘
+                        ┌─────────────────────┐
+                        │      main.py         │
+                        │  Scheduler runs      │
+                        │  every 60 minutes    │
+                        └──────────┬──────────┘
+                                   │
+              ┌────────────────────┼────────────────────┐
+              ▼                    ▼                    ▼                    ▼
+       ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
+       │   Warren    │    │   George    │    │     Ray     │    │   Cathie    │
+       │ Trader Agent│    │ Trader Agent│    │ Trader Agent│    │ Trader Agent│
+       └──────┬──────┘    └──────┬──────┘    └──────┬──────┘    └──────┬──────┘
+              │                  │                  │                  │
+              └──────────────────┴──────────────────┴──────────────────┘
+                                          │
+                                          ▼
+                              ┌───────────────────────┐
+                              │     Trader Agent      │
+                              │    (Decision Maker)   │
+                              └───────────┬───────────┘
+                    ┌──────────────────────┼──────────────────────┐
+                    ▼                      ▼                      ▼
+           ┌────────────────┐   ┌──────────────────┐   ┌──────────────────┐
+           │ Researcher     │   │   Accounts MCP   │   │   Market MCP     │
+           │ Agent (Tool)   │   │  buy/sell/balance│   │  stock prices    │
+           └───────┬────────┘   └──────────────────┘   └──────────────────┘
+      ┌────────────┼────────────┐
+      ▼            ▼            ▼
+┌──────────┐ ┌──────────┐ ┌──────────┐
+│  Fetch   │ │DuckDuckGo│ │  Memory  │
+│   MCP    │ │   MCP    │ │   MCP    │
+│(articles)│ │ (search) │ │(knowledge│
+│          │ │          │ │  graph)  │
+└──────────┘ └──────────┘ └──────────┘
 ```
 
 ---
 
-## Technologies
-
-| Technology | Role |
-|------------|------|
-| **Python 3.12** | Core language |
-| **OpenAI Agents SDK** | Multi-agent framework (agents, tools, tracing) |
-| **MCP (Model Context Protocol)** | Standard protocol for agent tools |
-| **FastMCP** | Simplified MCP server creation |
-| **Streamlit** | Real-time web dashboard |
-| **Plotly** | Interactive portfolio charts |
-| **Pydantic v2** | Data validation and serialization |
-| **SQLite** | Persistent storage (accounts, logs, market cache) |
-| **Polygon.io API** | Real stock market data |
-| **Brave Search API** | Web search for the Researcher agent |
-| **Pushover API** | Push notifications to mobile |
-| **OpenAI GPT-4o-mini** | Default LLM for agents |
-| **DeepSeek / Gemini / Grok** | Optional alternative LLMs |
-
----
-
-## How It Works
-
-### 1. MCP Servers (the "tools")
-
-MCP (Model Context Protocol) servers are **separate processes** that expose tools to AI agents via a standard protocol. Instead of hardcoding API calls inside the agent, tools are exposed as MCP tools that any agent can discover and call.
-
-**Our custom MCP servers:**
-
-```python
-# accounts_server.py — exposes trading operations as tools
-@mcp.tool()
-async def buy_shares(name: str, symbol: str, quantity: int, rationale: str) -> str:
-    """Execute a buy order for a given stock."""
-    return Account.get(name).buy_shares(symbol, quantity, rationale)
-```
-
-The agent doesn't call `buy_shares()` directly — it sends a JSON message to the MCP server, which calls the function and returns the result.
-
-### 2. Agent-as-Tool Pattern
-
-The Researcher agent is not called directly by the user — it's wrapped as a **tool** that the Trader can invoke:
-
-```python
-# researcher_agent.py
-researcher = Agent(name="Researcher", instructions=..., mcp_servers=research_servers)
-
-# Convert to a tool the Trader can call
-researcher_tool = researcher.as_tool(
-    tool_name="Researcher",
-    tool_description="Search the web for financial news and opportunities."
-)
-
-# trader_agent.py — Researcher is just another tool
-trader = Agent(
-    name="Warren",
-    tools=[researcher_tool],          # Researcher appears as a tool
-    mcp_servers=trader_mcp_servers,   # Direct access to trading tools
-)
-```
-
-This is the **agent-as-tool** pattern: when the Trader needs market intelligence, it calls the Researcher tool, which spins up a full agent session with web search capabilities, and returns a comprehensive research summary.
-
-### 3. Trader Workflow
-
-Each time a trader runs:
+## 🔄 How One Trading Cycle Works
 
 ```
-1. Read account state (balance, holdings, P&L) via MCP resource
-2. Read investment strategy from database
-3. Call Researcher tool → get market news and opportunities
-4. Use market data tools → check relevant stock prices
-5. Make decision → execute trades via buy_shares / sell_shares tools
-6. Send push notification with trade summary
-7. Toggle mode (trade → rebalance next time)
-```
+Every 60 minutes:
 
-### 4. Persistent Memory
-
-The Researcher agent uses a knowledge graph (LibSQL/SQLite-backed) to remember:
-- Companies it has researched before
-- Useful website URLs for financial data
-- Market conditions and insights from previous sessions
-
-This means the Researcher gets smarter over time — building expertise across sessions.
-
-### 5. Tracing
-
-Every agent action is traced using OpenAI's tracing system and written to SQLite via a custom `LogTracer`. The Streamlit dashboard polls this table to show a live activity feed.
-
-```python
-# ai_agents/tracer.py
-class LogTracer(TracingProcessor):
-    def on_span_start(self, span):
-        # Write to SQLite → visible in Streamlit dashboard
-        write_log(trader_name, span.type, f"Started: {span.name}")
+1. Scheduler fires           →  all 4 traders start simultaneously
+        ↓
+2. Read account state        →  balance, holdings, P&L from SQLite
+        ↓
+3. Read strategy             →  Warren = value, George = macro, etc.
+        ↓
+4. Call Researcher tool      →  "find news relevant to my strategy"
+        ↓
+5. Researcher searches web   →  DuckDuckGo + Fetch + checks memory
+        ↓
+6. Researcher returns summary→  "AAPL undervalued, KO dipped on news..."
+        ↓
+7. Check stock prices        →  real prices from Polygon.io
+        ↓
+8. Make decision             →  LLM reasons over all context
+        ↓
+9. Execute trades            →  buy_shares / sell_shares via MCP
+        ↓
+10. Send notification        →  push alert to phone (optional)
+        ↓
+11. Dashboard updates        →  Streamlit shows new trades and P&L
 ```
 
 ---
 
-## Setup
+## 🧠 The 2 Agents Explained
 
-### Prerequisites
+### Trader Agent — The Decision Maker
+- Reads its own account balance and holdings
+- Calls the Researcher to get market news
+- Checks live stock prices
+- Decides what to buy or sell
+- Executes trades via MCP tools
+- Sends push notification after trading
+- **Does NOT search the web itself**
 
-- Python 3.12+
-- Node.js 18+ (for MCP servers that use `npx`)
-- `uv` package manager (`pip install uv`)
+### Researcher Agent — The Information Gatherer
+- Receives a research query from the Trader
+- Searches the web via DuckDuckGo
+- Fetches full articles when needed
+- Reads and writes its persistent memory
+- Returns a clean research summary to the Trader
+- **Does NOT make any trading decisions**
+
+> The Researcher is not an independent agent — it only runs **when the Trader calls it as a tool**.
+
+---
+
+## 🛠️ Tech Stack
+
+| Technology | Role in This Project |
+|------------|---------------------|
+| **Python 3.12** | Core language, async with asyncio |
+| **OpenAI Agents SDK** | Multi-agent framework — agents, tools, tracing |
+| **MCP / FastMCP** | Protocol exposing tools to agents as server processes |
+| **OpenRouter (Gemma 3 27B)** | Free LLM powering both agents |
+| **DuckDuckGo MCP** | Web search for Researcher (no API key needed) |
+| **Streamlit** | Real-time dashboard UI |
+| **Plotly** | Portfolio value over time charts |
+| **Pydantic v2** | Account and Transaction data models |
+| **SQLite** | Stores accounts, trades, logs, market cache |
+| **Polygon.io API** | Real stock prices (free = end-of-day) |
+| **Pushover API** | Phone push notifications (optional) |
+
+---
+
+## 📁 Project Structure
+
+```
+autonomous-trader/
+│
+├── app.py                        # Streamlit dashboard
+├── main.py                       # Scheduler — runs all traders every N minutes
+├── requirements.txt
+├── .env.example
+├── README.md
+│
+├── ai_agents/                    # Agent definitions
+│   ├── trader_agent.py           # Main Trader agent (decision making)
+│   ├── researcher_agent.py       # Researcher sub-agent (web research)
+│   ├── prompts.py                # All system prompts and user messages
+│   └── tracer.py                 # Custom tracing → SQLite activity log
+│
+├── mcp_servers/                  # MCP server implementations
+│   ├── accounts_server.py        # buy / sell / balance / holdings tools
+│   ├── market_server.py          # stock price lookup tool
+│   └── notification_server.py   # push notification tool
+│
+├── mcp_client/                   # MCP client utilities
+│   └── client.py                 # reads account resources before agent runs
+│
+├── services/                     # Business logic layer
+│   ├── portfolio_service.py      # Account model, buy/sell logic
+│   ├── market_service.py         # Polygon API + price caching
+│   └── database.py               # SQLite read/write operations
+│
+├── config/
+│   └── mcp_config.py             # All MCP server connection parameters
+│
+├── scripts/
+│   └── reset_accounts.py         # Initialize all 4 trader accounts
+│
+└── tests/
+    └── test_portfolio.py         # Unit tests for trading logic
+```
+
+---
+
+## ⚙️ Setup & Run
 
 ### 1. Clone the repository
 
@@ -229,17 +208,22 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Edit `.env` and add your API keys:
+Open `.env` and fill in your values:
 
 ```env
+# Required
 OPENAI_API_KEY=sk-your-key-here
 POLYGON_API_KEY=your-polygon-key
 POLYGON_PLAN=free
 
-# Optional but recommended
+# Optional
 BRAVE_API_KEY=your-brave-key
 PUSHOVER_USER=your-pushover-user
 PUSHOVER_TOKEN=your-pushover-token
+
+# Settings
+RUN_EVERY_N_MINUTES=60
+RUN_EVEN_WHEN_MARKET_CLOSED=false
 ```
 
 ### 4. Initialize trader accounts
@@ -248,24 +232,27 @@ PUSHOVER_TOKEN=your-pushover-token
 python scripts/reset_accounts.py
 ```
 
-### 5. Run the dashboard
+### 5. Open two terminals
 
+**Terminal 1 — Dashboard:**
 ```bash
 streamlit run app.py
 ```
+Open `http://localhost:8501` in your browser.
 
-### 6. Start the trading simulation
-
-In a separate terminal:
-
+**Terminal 2 — Trading Agents:**
 ```bash
 python main.py
 ```
 
-Traders will run every 60 minutes by default. To test immediately:
+### 6. For quick testing (run immediately)
 
 ```bash
+# Linux / Mac
 RUN_EVEN_WHEN_MARKET_CLOSED=true RUN_EVERY_N_MINUTES=1 python main.py
+
+# Windows
+set RUN_EVEN_WHEN_MARKET_CLOSED=true && set RUN_EVERY_N_MINUTES=1 && python main.py
 ```
 
 ### 7. Run tests
@@ -276,105 +263,52 @@ pytest tests/ -v
 
 ---
 
-## Usage
+## 🖥️ Dashboard Features
 
-### Dashboard
-
-Open `http://localhost:8501` after running `streamlit run app.py`.
-
-The dashboard shows:
-- Portfolio value chart for each trader
-- Current holdings (symbols + quantities)
-- Recent transactions with agent rationale
-- Live activity log (updates every 30 seconds)
-
-### Environment Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `RUN_EVERY_N_MINUTES` | `60` | How often traders run |
-| `RUN_EVEN_WHEN_MARKET_CLOSED` | `false` | Run outside trading hours |
-| `USE_MANY_MODELS` | `false` | Use different LLMs per trader |
-| `POLYGON_PLAN` | `free` | `free` / `paid` / `realtime` |
+- 📈 **Portfolio value chart** — tracks performance over time per trader
+- 💰 **Live P&L** — profit/loss vs starting $10,000
+- 📦 **Current holdings** — all stocks held with quantities
+- 📋 **Transaction history** — every trade with agent's reasoning
+- 🔴 **Live activity log** — watch the agent think in real time
 
 ---
 
-## Project Structure
+## 💡 Key Concepts
 
-```
-autonomous-trader/
-│
-├── app.py                          # Streamlit dashboard
-├── main.py                         # Application runner / scheduler
-├── requirements.txt
-├── .env.example
-│
-├── ai_agents/                         # AI agent definitions
-│   ├── trader_agent.py             # Main Trader agent (decision-making)
-│   ├── researcher_agent.py         # Researcher sub-agent (web research)
-│   ├── prompts.py                  # All system prompts and user messages
-│   └── tracer.py                   # Custom tracing → SQLite logging
-│
-├── mcp_servers/                    # MCP server implementations
-│   ├── accounts_server.py          # Buy/sell/balance tools + account resources
-│   ├── market_server.py            # Stock price lookup tool
-│   └── notification_server.py     # Push notification tool
-│
-├── mcp_client/                     # MCP client utilities
-│   └── client.py                   # Read MCP resources (account, strategy)
-│
-├── services/                       # Business logic layer
-│   ├── portfolio_service.py        # Account model, trading operations
-│   ├── market_service.py           # Polygon API + price caching
-│   └── database.py                 # SQLite read/write operations
-│
-├── config/
-│   └── mcp_config.py               # MCP server connection parameters
-│
-├── scripts/
-│   └── reset_accounts.py           # Initialize trader accounts
-│
-├── tests/
-│   └── test_portfolio.py           # Unit tests for portfolio logic
-│
-└── memory/                         # Auto-created: agent knowledge graphs
-    ├── warren.db
-    ├── george.db
-    ├── ray.db
-    └── cathie.db
-```
+### What is MCP?
+MCP (Model Context Protocol) is like a **plugin system for AI agents**. Instead of hardcoding API calls inside the agent, tools are exposed as separate server processes. The agent sends a standard JSON message — it never touches the underlying code directly.
+
+### What is Agent-as-Tool?
+The Researcher agent is wrapped using `.as_tool()` and handed to the Trader as just another tool. When the Trader needs research, it calls the Researcher tool — a full agent session runs, and a summary is returned.
+
+### What is Persistent Memory?
+The Researcher uses a SQLite-backed knowledge graph per trader. It remembers companies, insights, and URLs across sessions — so it gets smarter over time without repeating research.
 
 ---
 
-## Interview Explanation
+## 🔒 Important Notes
 
-### "Tell me about a project you've built"
-
-> I built an AI-powered trading simulation called Autonomous Trader. It has four AI agents, each with a different investment persona — one is value-oriented like Buffett, another is aggressive macro like Soros. Each agent autonomously researches market news, makes trading decisions, and executes simulated trades against a $10,000 starting portfolio.
-
-### Key Technical Talking Points
-
-**Why MCP (Model Context Protocol)?**
-> MCP is like a plugin system for AI agents. Instead of hardcoding tool calls inside the agent, I exposed the trading operations (buy/sell/check balance) as MCP tools running in separate processes. This follows the MCP standard, which means any MCP-compatible agent or framework can use these tools without changing the server code. It's also more secure — the agent can't directly access the database; it has to go through the MCP server.
-
-**Why multi-agent architecture?**
-> The Trader agent is great at reasoning and decision-making, but web research is a different task. I created a specialized Researcher agent that's tuned for information gathering — it has web search and memory tools. The Trader calls the Researcher as a tool (the "agent-as-tool" pattern from OpenAI Agents SDK). This separation of concerns makes each agent easier to test, debug, and improve independently.
-
-**Why persistent memory?**
-> Between runs, agents forget everything. I added a knowledge graph (using LibSQL, which is SQLite-compatible) for the Researcher. It stores what it has learned about companies, useful URLs, and market conditions. Over time, the Researcher builds expertise — like a junior analyst who remembers previous research.
-
-**Why tracing?**
-> In production AI systems, you need to audit what the agent did and why, especially for financial decisions. OpenAI's tracing captures every tool call, LLM response, and decision. I extended this with a custom LogTracer that writes events to SQLite, which feeds the live activity log in the Streamlit dashboard.
-
-**What would you improve?**
-> For a real system, I'd add: (1) paper trading via a real brokerage API like Alpaca, (2) risk management rules (position limits, stop losses), (3) better backtesting before going live, and (4) PostgreSQL instead of SQLite for concurrent access at scale.
+- ✅ Uses **real stock prices** from Polygon.io
+- ❌ **No real money** — all buying/selling updates a SQLite database
+- ❌ **Not connected** to any bank or brokerage account
+- ⚠️ Do **not** use this for real trading decisions
 
 ---
 
-## License
+## 🗺️ Future Improvements
 
-MIT — feel free to use this for learning and portfolio purposes.
+- [ ] Connect to Alpaca API for real paper trading
+- [ ] Add stop-loss and position size limits
+- [ ] Backtesting module to evaluate strategies
+- [ ] PostgreSQL for production-scale storage
+- [ ] More trader personas with different strategies
 
 ---
 
-*Built as a learning project to explore multi-agent AI systems, MCP tooling, and autonomous decision-making.*
+## 📄 License
+
+MIT — free to use for learning and portfolio purposes.
+
+---
+
+*Built to explore multi-agent AI systems, MCP tooling, and autonomous decision-making in a financial simulation context.*
