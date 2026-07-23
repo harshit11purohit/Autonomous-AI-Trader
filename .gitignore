@@ -1,0 +1,6 @@
+accounts.db
+memory-tool.db
+memory/
+.env
+__pycache__/
+.venv/
